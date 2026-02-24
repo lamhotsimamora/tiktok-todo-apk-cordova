@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Taskflow — Premium Todo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.14/vue.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --gold: #C9A84C;
+      --gold-light: #E8C97A;
+      --dark: #0E0E12;
+      --surface: #16161D;
+      --surface2: #1E1E28;
+      --border: rgba(201,168,76,0.18);
+      --text: #F0EDE6;
+      --muted: #7A7880;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--dark);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(201,168,76,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 90% 80%, rgba(201,168,76,0.04) 0%, transparent 50%);
+    }
+
+    h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--dark); }
+    ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 99px; }
+
+    /* Gold line decoration */
+    .gold-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    /* Input */
+    .premium-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: border-color 0.3s, box-shadow 0.3s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .premium-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+    }
+    .premium-input::placeholder { color: var(--muted); }
+
+    /* Todo card */
+    .todo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s, transform 0.2s, box-shadow 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .todo-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--gold-light), var(--gold));
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .todo-card:hover {
+      border-color: rgba(201,168,76,0.35);
+      transform: translateX(3px);
+      box-shadow: -4px 0 20px rgba(201,168,76,0.08);
+    }
+    .todo-card:hover::before { opacity: 1; }
+    .todo-card.done { opacity: 0.45; }
+    .todo-card.done::before {
+      opacity: 1;
+      background: #4CAF7D;
+    }
+
+    /* Custom checkbox */
+    .check-ring {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      flex-shrink: 0;
+    }
+    .check-ring.active {
+      border-color: #4CAF7D;
+      background: rgba(76,175,125,0.15);
+    }
+    .check-ring svg { opacity: 0; transition: opacity 0.2s; }
+    .check-ring.active svg { opacity: 1; }
+
+    /* Priority badge */
+    .badge {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .badge-high { background: rgba(239,68,68,0.15); color: #F87171; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-med  { background: rgba(201,168,76,0.15); color: var(--gold-light); border: 1px solid var(--border); }
+    .badge-low  { background: rgba(99,102,241,0.15); color: #A5B4FC; border: 1px solid rgba(99,102,241,0.3); }
+
+    /* Btn */
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #0E0E12;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-gold:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-gold:active { transform: translateY(0); }
+
+    .btn-ghost {
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .btn-ghost:hover { color: #EF4444; }
+
+    .btn-edit { color: var(--muted); transition: color 0.2s; }
+    .btn-edit:hover { color: var(--gold); }
+
+    /* Tab */
+    .tab {
+      cursor: pointer;
+      padding: 6px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: background 0.2s, color 0.2s;
+    }
+    .tab.active {
+      background: rgba(201,168,76,0.14);
+      color: var(--gold-light);
+    }
+
+    /* Modal backdrop */
+    .modal-bg {
+      background: rgba(14,14,18,0.85);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Modal box */
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.3s ease both; }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.93); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .scale-in { animation: scaleIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both; }
+
+    /* Empty state */
+    .empty-icon {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      border-radius: 99px;
+      transition: width 0.5s ease;
+    }
+
+    select option { background: var(--surface2); color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div id="app" class="min-h-screen py-10 px-4">
+
+  <!-- ── HEADER ───────────────────────────────── -->
+  <div class="max-w-2xl mx-auto mb-10 fade-up">
+    <div class="flex items-end justify-between">
+      <div>
+        <p class="text-xs tracking-widest uppercase mb-1" style="color:var(--gold)">Your Premium Workspace</p>
+        <h1 class="text-4xl font-bold leading-none" style="color:var(--text)">Taskflow</h1>
+      </div>
+      <div class="text-right">
+        <p class="text-3xl font-bold" style="color:var(--gold); font-family:'Playfair Display',serif">{{ completedCount }}<span class="text-lg" style="color:var(--muted)">/{{ todos.length }}</span></p>
+        <p class="text-xs" style="color:var(--muted)">tasks done</p>
+      </div>
+    </div>
+
+    <div class="progress-bar mt-4">
+      <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
+    </div>
+  </div>
+
+  <!-- ── ADD FORM ──────────────────────────────── -->
+  <div class="max-w-2xl mx-auto mb-6 fade-up" style="animation-delay:0.08s">
+    <div class="rounded-2xl p-5" style="background:var(--surface); border:1px solid var(--border)">
+      <h2 class="text-sm font-medium mb-4 tracking-wide" style="color:var(--muted); text-transform:uppercase; letter-spacing:.1em">New Task</h2>
+
+      <div class="flex gap-3 mb-3">
+        <input
+          v-model="newTitle"
+          @keyup.enter="addTodo"
+          class="premium-input flex-1 px-4 py-3 rounded-xl text-sm"
+          placeholder="What needs to be done..."/>
+      </div>
+
+      <div class="flex gap-3 items-end">
+        <div class="flex-1">
+          <p class="text-xs mb-1" style="color:var(--muted)">Category</p>
+          <input
+            v-model="newCategory"
+            class="premium-input w-full px-3 py-2 rounded-lg text-sm"
+            placeholder="e.g. Work, Personal..."/>
+        </div>
+        <div class="flex-1">
+          <p class="text-xs mb-1" style="color:var(--muted)">Priority</p>
+          <select v-model="newPriority" class="premium-input w-full px-3 py-2 rounded-lg text-sm">
+            <option value="high">🔴 High</option>
+            <option value="med" selected>🟡 Medium</option>
+            <option value="low">🔵 Low</option>
+          </select>
+        </div>
+        <div class="flex-1">
+          <p class="text-xs mb-1" style="color:var(--muted)">Due Date</p>
+          <input
+            v-model="newDue"
+            type="date"
+            class="premium-input w-full px-3 py-2 rounded-lg text-sm"
+            style="color-scheme:dark"/>
+        </div>
+        <button @click="addTodo" class="btn-gold px-5 py-2 rounded-xl text-sm">
+          + Add
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FILTER & SEARCH ───────────────────────── -->
+  <div class="max-w-2xl mx-auto mb-5 flex flex-wrap items-center gap-3 fade-up" style="animation-delay:0.12s">
+    <div class="flex gap-1 p-1 rounded-xl" style="background:var(--surface)">
+      <div class="tab" :class="{active: filter==='all'}" @click="filter='all'">All <span class="ml-1 opacity-60">{{ todos.length }}</span></div>
+      <div class="tab" :class="{active: filter==='active'}" @click="filter='active'">Active</div>
+      <div class="tab" :class="{active: filter==='done'}" @click="filter='done'">Done</div>
+    </div>
+
+    <input
+      v-model="search"
+      class="premium-input flex-1 px-4 py-2 rounded-xl text-sm"
+      placeholder="🔍  Search tasks..."/>
+
+    <button v-if="completedCount > 0" @click="clearDone" class="text-xs px-4 py-2 rounded-xl" style="background:var(--surface); color:var(--muted); border:1px solid var(--border)">
+      Clear Done
+    </button>
+  </div>
+
+  <!-- ── GOLD DIVIDER ───────────────────────────── -->
+  <div class="max-w-2xl mx-auto mb-5 gold-line"></div>
+
+  <!-- ── TODO LIST ─────────────────────────────── -->
+  <div class="max-w-2xl mx-auto space-y-3">
+
+    <div v-if="filtered.length === 0" class="text-center py-20 fade-up">
+      <div class="empty-icon flex items-center justify-center mx-auto mb-4">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--muted)">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <p style="color:var(--muted)" class="text-sm">No tasks here. Time to relax ✦</p>
+    </div>
+
+    <div
+      v-for="(todo, i) in filtered"
+      :key="todo.id"
+      class="todo-card rounded-2xl px-5 py-4 fade-up"
+      :class="{ done: todo.done }"
+      :style="{ animationDelay: (i * 0.04) + 's' }">
+
+      <div class="flex items-start gap-4">
+        <!-- Checkbox -->
+        <div class="check-ring mt-0.5" :class="{ active: todo.done }" @click="toggleDone(todo)">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 6l3 3 5-5" stroke="#4CAF7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- Content -->
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium leading-snug" :class="{ 'line-through': todo.done }" style="word-break:break-word">{{ todo.title }}</p>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span v-if="todo.category" class="text-xs px-2 py-0.5 rounded-md" style="background:var(--surface2); color:var(--muted); border:1px solid var(--border)">{{ todo.category }}</span>
+            <span class="badge" :class="'badge-' + todo.priority">{{ todo.priority === 'high' ? 'High' : todo.priority === 'med' ? 'Medium' : 'Low' }}</span>
+            <span v-if="todo.due" class="text-xs" :style="{ color: isOverdue(todo) ? '#F87171' : 'var(--muted)' }">
+              {{ isOverdue(todo) ? '⚠ ' : '📅 ' }}{{ formatDate(todo.due) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button class="btn-edit" @click="startEdit(todo)" title="Edit">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+          <button class="btn-ghost" @click="deleteTodo(todo.id)" title="Delete">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ────────────────────────────────── -->
+  <div class="max-w-2xl mx-auto mt-12 text-center">
+    <div class="gold-line mb-4"></div>
+    <p class="text-xs tracking-widest" style="color:var(--muted); opacity:.5; text-transform:uppercase; letter-spacing:.2em">Taskflow ✦ Premium Todo</p>
+  </div>
+
+  <!-- ── EDIT MODAL ─────────────────────────────── -->
+  <transition name="fade">
+    <div v-if="editModal" class="fixed inset-0 modal-bg flex items-center justify-center z-50 p-4" @click.self="editModal=false">
+      <div class="modal-box rounded-2xl p-6 w-full max-w-md scale-in">
+        <h2 class="text-xl mb-5" style="color:var(--text)">Edit Task</h2>
+
+        <div class="space-y-3">
+          <div>
+            <p class="text-xs mb-1" style="color:var(--muted)">Title</p>
+            <input v-model="editData.title" class="premium-input w-full px-4 py-3 rounded-xl text-sm"/>
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-1">
+              <p class="text-xs mb-1" style="color:var(--muted)">Category</p>
+              <input v-model="editData.category" class="premium-input w-full px-3 py-2 rounded-lg text-sm"/>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs mb-1" style="color:var(--muted)">Priority</p>
+              <select v-model="editData.priority" class="premium-input w-full px-3 py-2 rounded-lg text-sm">
+                <option value="high">🔴 High</option>
+                <option value="med">🟡 Medium</option>
+                <option value="low">🔵 Low</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs mb-1" style="color:var(--muted)">Due Date</p>
+            <input v-model="editData.due" type="date" class="premium-input w-full px-3 py-2 rounded-lg text-sm" style="color-scheme:dark"/>
+          </div>
+        </div>
+
+        <div class="flex gap-3 mt-6">
+          <button @click="editModal=false" class="flex-1 py-3 rounded-xl text-sm" style="background:var(--surface2); color:var(--muted); border:1px solid var(--border)">Cancel</button>
+          <button @click="saveEdit" class="btn-gold flex-1 py-3 rounded-xl text-sm">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </transition>
+
+</div>
+
+<!-- ── VUE TRANSITIONS ─────────────────────────── -->
+<style>
+  .fade-enter-active, .fade-leave-active { transition: opacity 0.2s; }
+  .fade-enter, .fade-leave-to { opacity: 0; }
+</style>
+
+<script>
+new Vue({
+  el: '#app',
+  data() {
+    return {
+      todos: [],
+      newTitle: '',
+      newCategory: '',
+      newPriority: 'med',
+      newDue: '',
+      filter: 'all',
+      search: '',
+      editModal: false,
+      editData: {},
+      editId: null,
+    }
+  },
+  computed: {
+    filtered() {
+      let list = this.todos;
+      if (this.filter === 'active') list = list.filter(t => !t.done);
+      if (this.filter === 'done')   list = list.filter(t => t.done);
+      if (this.search.trim()) {
+        const q = this.search.toLowerCase();
+        list = list.filter(t => t.title.toLowerCase().includes(q) || (t.category||'').toLowerCase().includes(q));
+      }
+      return list;
+    },
+    completedCount() { return this.todos.filter(t => t.done).length; },
+    progressPercent() {
+      if (!this.todos.length) return 0;
+      return Math.round((this.completedCount / this.todos.length) * 100);
+    }
+  },
+  methods: {
+    save() { localStorage.setItem('taskflow_todos', JSON.stringify(this.todos)); },
+    addTodo() {
+      const t = this.newTitle.trim();
+      if (!t) return;
+      this.todos.unshift({
+        id: Date.now(),
+        title: t,
+        category: this.newCategory.trim(),
+        priority: this.newPriority,
+        due: this.newDue,
+        done: false,
+        createdAt: new Date().toISOString()
+      });
+      this.newTitle = '';
+      this.newCategory = '';
+      this.newPriority = 'med';
+      this.newDue = '';
+      this.save();
+    },
+    toggleDone(todo) { todo.done = !todo.done; this.save(); },
+    deleteTodo(id) { this.todos = this.todos.filter(t => t.id !== id); this.save(); },
+    clearDone() { this.todos = this.todos.filter(t => !t.done); this.save(); },
+    startEdit(todo) {
+      this.editId = todo.id;
+      this.editData = { title: todo.title, category: todo.category, priority: todo.priority, due: todo.due };
+      this.editModal = true;
+    },
+    saveEdit() {
+      const todo = this.todos.find(t => t.id === this.editId);
+      if (todo && this.editData.title.trim()) {
+        todo.title    = this.editData.title.trim();
+        todo.category = this.editData.category;
+        todo.priority = this.editData.priority;
+        todo.due      = this.editData.due;
+        this.save();
+      }
+      this.editModal = false;
+    },
+    formatDate(d) {
+      if (!d) return '';
+      const date = new Date(d + 'T00:00:00');
+      return date.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
+    },
+    isOverdue(todo) {
+      if (!todo.due || todo.done) return false;
+      return new Date(todo.due + 'T23:59:59') < new Date();
+    }
+  },
+  mounted() {
+    const saved = localStorage.getItem('taskflow_todos');
+    if (saved) this.todos = JSON.parse(saved);
+  }
+});
+</script>
+</body>
+</html>
